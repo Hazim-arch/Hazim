@@ -1,0 +1,225 @@
+from __future__ import annotations
+from typing import Iterable, Any, overload
+import os
+
+import pygame as py
+
+from spg.context import ctx
+from spg.logger import log, dev, enable_debug
+from spg.widgets.window import Window
+from spg.core.renderable import Renderable
+from spg.core.interwidgets import InterWidgets
+
+type WidgetType = Renderable | InterWidgets
+
+class App:
+    def __init__(self, title: str = "SPG", debug: bool = False,
+                 size=(800, 600)):
+        """"Creates a Pygame Window (an SPG Window)"""
+        
+        os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "hide"
+        ctx.app = self
+        
+        self.window = Window("window", title, size=size)
+        py.scrap.init()
+        self._widgets: list[Renderable] = []
+        self._by_uid: dict[str, Any] = {}
+        self.clock = self.window.clock
+        self.target_fps = 60
+        self.state = None
+
+        if debug:
+            enable_debug()
+
+        log.info("App ready: %r  %dx%d", title, *self.window.size)
+        self.delayed_tasks = []
+
+    # --- registry --------------------------------------------------------
+
+    @staticmethod
+    def _children_of(widget: Any) -> Iterable[Any]:
+        kids = getattr(widget, "children", None)
+        if callable(kids):
+            res = kids()
+            if isinstance(res, Iterable):
+                yield from res
+        elif isinstance(kids, (list, tuple)):
+            yield from kids
+
+        items = getattr(widget, "items", None)
+        if isinstance(items, list):
+            for entry in items:
+                if isinstance(entry, dict) and "widget" in entry:
+                    yield entry["widget"]
+                elif isinstance(entry, Renderable):
+                    yield entry
+
+    def _walk(self, root):
+        if root is None:
+            return
+        seen = {id(root)}
+        stack = [root]
+        while stack:
+            w = stack.pop()
+            yield w
+            for child in self._children_of(w):
+                if id(child) in seen:
+                    continue
+                seen.add(id(child))
+                stack.append(child)
+
+    def _register(self, root) -> None:
+        for w in self._walk(root):
+            uid = getattr(w, "uid", None)
+            if uid is None:
+                continue
+            existing = self._by_uid.get(uid)
+            if existing is not None and existing is not w:
+                raise ValueError(
+                    f"Duplicate widget uid {uid!r}: "
+                    f"{type(existing).__name__} vs {type(w).__name__}"
+                )
+            self._by_uid[uid] = w
+
+    def add(self, widget: Renderable) -> None:
+        """Draws and adds its uid to the Window"""
+
+        if widget not in self._widgets:
+            self._widgets.append(widget)
+        self._register(widget)
+        dev.debug("App.add uid=%r", widget.uid)
+
+    def remove(self, widget: Renderable) -> None:
+        """Deletes its visuals and removes its uid from the Window"""
+
+        if widget in self._widgets:
+            self._widgets.remove(widget)
+            dev.debug("App.remove uid=%r", widget.uid)
+            
+            for w in self._walk(widget):
+                uid = getattr(w, "uid", None)
+                if uid is not None:
+                    self._by_uid.pop(uid, None)
+
+    def register(self, widget: Any) -> None:
+        """Register by uid without making it visible (supports InterWidgets and Renderables)."""
+        self._register(widget)
+        dev.debug("App.register uid=%r", getattr(widget, "uid", None))
+
+    @overload
+    def get(self, uid: str) -> WidgetType: ...
+
+    @overload
+    def get[T: WidgetType](self, uid: str, cls: type[T]) -> T: ...
+
+    def get(self, uid: str, cls: type[Any] | None = None) -> Any:
+        """Get an object (Renderable or InterWidget) by its UID."""
+        try:
+            widget = self._by_uid[uid]
+        except KeyError:
+            raise KeyError(f"No widget found with uid {uid!r}") from None
+
+        if cls is not None and not isinstance(widget, cls):
+            raise TypeError(
+                f"Widget {uid!r} is {type(widget).__name__}, expected {cls.__name__}"
+            )
+        return widget
+
+    # --- compat aliases --------------------------------------------------
+
+    add_widget = add
+    remove_widget = remove
+    get_widget = get
+
+    @property
+    def widgets(self) -> list[Renderable]:
+        return self._widgets
+
+    # --- lifecycle -------------------------------------------------------
+
+    def run(self) -> None:
+        if self.state is not None and hasattr(self.state, "start"):
+            self.state.start()
+
+        self.resize(self.window.size)
+
+        while self.window.running:
+            dt = self.clock.tick(self.target_fps) / 1000.0
+
+            resized_to: tuple[int, int] | None = None
+            for event in py.event.get():
+                if event.type == py.QUIT:
+                    self.window.running = False
+                    continue
+                if event.type == py.VIDEORESIZE:
+                    resized_to = (event.w, event.h)
+                    continue
+
+                ctx.set_event(event)
+                for w in self._widgets:
+                    w.handle_event(event)
+                self.events()
+
+            if resized_to is not None:
+                self.resize(resized_to)
+
+            for task in self.delayed_tasks[:]:
+                task["time_left"] -= dt
+                if task["time_left"] <= 0:
+                    self.delayed_tasks.remove(task)
+                    if task["callback"]:
+                        try:
+                            task["callback"]()
+                        except Exception as e:
+                            dev.error("wait callback error: %s", e)
+
+            self.window.fill()
+            for w in self._widgets:
+                w.update(dt)
+            self.update(dt) 
+            self.draw()
+            for w in self._widgets:
+                w.draw(self.window.screen)
+                w.draw_overlay(self.window.screen)
+            self.window.flip()
+
+        log.info("App closed")
+        self.window.close()
+
+    # --- hooks (override in subclass) ------------------------------------
+
+    def events(self) -> None:
+        """Called once per frame, after events are dispatched to widgets."""
+
+    def draw(self) -> None:
+        """Called once per frame, after widget draw, before flip."""
+
+    def resize(self, size: tuple[int, int]) -> None:
+        """Called with the new (w, h) when the window is resized."""
+
+    def update(self, dt: float) -> None:
+        pass
+
+    def wait(self, seconds: float, callback):
+        """Non-blocking delay. Runs callback after 'seconds' without freezing the app."""
+        self.delayed_tasks.append({
+            "time_left": seconds,
+            "callback": callback
+        })
+
+    def rotate_widget(self, widget: Renderable, angle: float):
+        """Rotates a widget's surface by a specified angle while preserving its center position."""
+        if not hasattr(widget, "surface") or widget.surface is None:
+            return
+
+        # Keep track of the current center point so the widget doesn't shift position
+        center_pos = widget.rect.center
+
+        # Rotate the surface (Pygame rotation is counter-clockwise)
+        widget.surface = py.transform.rotate(widget.surface, angle)
+
+        # Update the rect with the new dimensions, keeping the center fixed
+        widget.rect = widget.surface.get_rect(center=center_pos)
+
+        # Mark the widget as dirty so the renderer knows to redraw it
+        widget._dirty = True

@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=61.0.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spg"
+version = "0.2.0"
+authors = [{ name = "Hazim", email = "sirdevhazim4@google.com" }]
+description = "SPG — Simplified Pygame. A tiny widget framework on top of pygame."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Software Development :: Libraries :: Application Frameworks",
+]
+dependencies = [
+    "fastapi>=0.128.8",
+    "matplotlib>=3.9.4",
+    "pygame>=2.0.0",
+    "pyvidplayer2>=0.9.37",
+    "pyyaml>=6.0",
+    "requests>=2.32.5",
+    "taichi>=1.7.4",
+    "uvicorn>=0.39.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["spg*"]
+
+[tool.pyright]
+exclude = ["build", "dist", ".venv", "**/__pycache__"]
+
