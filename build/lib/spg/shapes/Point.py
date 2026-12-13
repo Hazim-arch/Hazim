@@ -1,5 +1,6 @@
 from spg.core.renderable import Renderable
 from spg.widgettypes import resolve_pos, resolve_size
+from spg.context import ctx
 import pygame as py
 
 class ShapePoint(Renderable):

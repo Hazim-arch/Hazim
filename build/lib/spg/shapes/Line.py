@@ -2,6 +2,8 @@ from __future__ import annotations
 import pygame as py
 import math
 from spg.core.renderable import Renderable
+from spg.context import ctx
+
 
 class ShapeLine(Renderable):
     def __init__(self, uid: str, center: tuple[int, int], length: int, color=(255, 255, 255), width=2, stop_rotation=False):

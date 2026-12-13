@@ -130,7 +130,13 @@ class Canvas(Renderable):
     # --- lifecycle -------------------------------------------------------
 
     def resize(self, size) -> None:
-        w, h = size if isinstance(size, tuple) else ctx.size
+        if isinstance(size, tuple):
+            w, h = size
+        else:
+            from spg.context import ctx
+            if not ctx.has_app:
+                raise RuntimeError("Canvas.resize requires tuple size or active App")
+            w, h = ctx.size
         w, h = max(1, int(w)), max(1, int(h))
         old_base = self.base_surface
         self.rect.width, self.rect.height = w, h
@@ -143,7 +149,9 @@ class Canvas(Renderable):
         super().update(dt)               # updates parent layout / self.animator
         self.shape_animator.update(dt)   # ticks shape animations sequentially
 
-    def draw(self, screen = ctx.window) -> None:
+    def draw(self, screen=None) -> None:
+        if screen is None:
+            screen = ctx.window
         # Step 1: Lay down the static base background / grids
         self.surface.blit(self.base_surface, (0, 0))
         # Step 2: Overlay active shape animations running inside canvas space

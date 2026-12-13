@@ -1,4 +1,5 @@
 from spg.core.renderable import Renderable
+from spg.context import ctx
 import pygame as py
 
 class PolyLine(Renderable):

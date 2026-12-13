@@ -40,7 +40,7 @@ def _coerce_pair(value, name: str) -> tuple[int, int]:
     a, b = float(a), float(b)
     return int(a), int(b)
 
-def resolve_pos(pos, widget_size=(0, 0), container=None) -> tuple[int, int]:
+def resolve_pos(pos, widget_size=(0, 0), screen: "py.Surface | None" = None, container=None) -> tuple[int, int]:
     if isinstance(pos, (tuple, list)):
         return _coerce_pair(pos, "pos")
     if not isinstance(pos, str):
@@ -51,7 +51,14 @@ def resolve_pos(pos, widget_size=(0, 0), container=None) -> tuple[int, int]:
         raise ValueError(
             f"unknown anchor {pos!r}. valid: {', '.join(_ANCHORS)}"
         )
-    cw, ch = container if container is not None else ctx.size
+    if container is None:
+        if screen is not None:
+            container = screen.get_size()
+        elif ctx.has_app:
+            container = ctx.size
+        else:
+            raise RuntimeError("resolve_pos requires container, screen, or active App")
+    cw, ch = container
     ww, wh = widget_size
     leftover_x, leftover_y = cw - ww, ch - wh
     fx, fy = _ANCHORS[key]
@@ -64,7 +71,7 @@ _SIZE_PRESETS = {
 }
 
 
-def resolve_size(size, container=None) -> tuple[int, int]:
+def resolve_size(size, screen: "py.Surface | None" = None, container=None) -> tuple[int, int]:
     if isinstance(size, (tuple, list)):
         return _coerce_pair(size, "size")
     if not isinstance(size, str):
@@ -75,7 +82,14 @@ def resolve_size(size, container=None) -> tuple[int, int]:
         raise ValueError(
             f"unknown size preset {size!r}. valid: {', '.join(_SIZE_PRESETS)}"
         )
-    cw, ch = container if container is not None else ctx.size
+    if container is None:
+        if screen is not None:
+            container = screen.get_size()
+        elif ctx.has_app:
+            container = ctx.size
+        else:
+            raise RuntimeError("resolve_size requires container, screen, or active App")
+    cw, ch = container
     fx, fy = _SIZE_PRESETS[key]
     return int(cw * fx), int(ch * fy)
 

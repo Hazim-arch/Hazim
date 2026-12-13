@@ -7,7 +7,7 @@ from spg.core.renderable import Renderable
 from spg.widgets.label import Label
 from spg.widgets.text_box import TextBox
 from spg.widgettypes import W, resolve_pos, resolve_size, resolve_color, PosSpec, SizeSpec, ColorSpec
-
+from spg.context import ctx
 
 class SearchBar(Renderable):
     widget_type = W.SEARCH_BAR

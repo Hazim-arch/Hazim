@@ -16,6 +16,7 @@ except ImportError:
 from spg.core.renderable import Renderable
 from spg.widgettypes import W, resolve_pos, resolve_color
 from spg.logger import dev
+from spg.context import ctx
 
 
 def _parse_svg_color(raw: str | None, theme_color: py.Color | None) -> py.Color | None:

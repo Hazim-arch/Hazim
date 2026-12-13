@@ -29,7 +29,9 @@ class ShapeLine(Renderable):
             self.angle += self.speed * dt
             self.angle %= (2 * math.pi)
 
-    def draw(self, screen = ctx.window) -> None:
+    def draw(self, screen=None) -> None:
+        if screen is None:
+            screen = ctx.window
         # Calculate endpoints on both sides of the center (spanning the full diameter)
         start_x = self.center.x - self.length * math.cos(self.angle)
         start_y = self.center.y - self.length * math.sin(self.angle)

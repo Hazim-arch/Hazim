@@ -1,6 +1,8 @@
 from __future__ import annotations
 import pygame as py
 from spg.core.renderable import Renderable
+from spg.context import ctx
+
 
 class ShapeCircle(Renderable):
     def __init__(self, uid: str, center: tuple[int, int], radius: int, color=(255, 255, 255), width=2, fill=None, pos_center_align: bool = True):

@@ -1,5 +1,7 @@
 from spg.core.renderable import Renderable
+from spg.context import ctx
 import pygame as py
+
 
 class Ellipse(Renderable):
     def __init__(self, uid, center, radius_x, radius_y,

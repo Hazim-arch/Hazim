@@ -92,11 +92,17 @@ class ManimWidget(Renderable):
                         self.current_frame_idx = len(self.frames) - 1
                         self.is_playing = False
 
-    def draw(self, screen = ctx.window):
+    def draw(self, screen=None):
         """Matches Renderable.draw() signature (no extra arguments)."""
+        if screen is None:
+            from spg.context import ctx as _ctx
+            screen = _ctx.window
         super().draw(screen)
         
-        win = ctx.window
+        from spg.context import ctx as _ctx
+        if not _ctx.has_app:
+            return
+        win = _ctx.window
         if win:
             if self.frames and self.current_frame_idx < len(self.frames):
                 win.blit(self.frames[self.current_frame_idx], self.rect.topleft)

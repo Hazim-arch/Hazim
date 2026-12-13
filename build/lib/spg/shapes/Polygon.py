@@ -2,6 +2,7 @@ import math
 import pygame as py
 from spg.core.renderable import Renderable
 from spg.widgettypes import resolve_pos, resolve_size
+from spg.context import ctx
 
 class ShapePolygon(Renderable):
     def __init__(self, uid, sides=3, radius=80, pos=("center", "center"), fill=None, outline_color=(0, 210, 255), outline_width=3, draw_duration=1.0, **kwargs):

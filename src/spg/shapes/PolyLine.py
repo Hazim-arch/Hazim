@@ -20,7 +20,9 @@ class PolyLine(Renderable):
         self.closed = bool(closed)
         self.fill = bool(fill)
 
-    def draw(self, screen = ctx.window):
+    def draw(self, screen=None):
+        if screen is None:
+            screen = ctx.window
         if len(self.points) < 2:
             return
         if self.fill and self.closed:

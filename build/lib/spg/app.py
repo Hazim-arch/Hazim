@@ -174,17 +174,42 @@ class App:
                             dev.error("wait callback error: %s", e)
 
             self.window.fill()
+            pre_dirty_rects = [
+                py.Rect(w.rect)
+                for w in self._widgets
+                if getattr(w, "_dirty", False) and getattr(w, "rect", None) is not None
+            ]
+
             for w in self._widgets:
                 w.update(dt)
-            self.update(dt) 
-            self.draw()
-            for w in self._widgets:
-                w.draw(self.window.screen)
-                w.draw_overlay(self.window.screen)
-            self.window.flip()
+            self.update(dt)
+            dirty_rects = self.collect_dirty_rects(
+                self._widgets,
+                extra_rects=pre_dirty_rects,
+                clear_dirty=True,
+            )
+
+            if resized_to is not None:
+                self.window.fill()
+                self.draw()
+                for w in self._widgets:
+                    w.draw(self.window.screen)
+                    w.draw_overlay(self.window.screen)
+                self.window.flip()
+            elif dirty_rects:
+                for r in dirty_rects:
+                    self.window.screen.fill(self.window.bg, r)  # or your clear color
+                self.draw()
+                for w in self._widgets:
+                    if not getattr(w, "visible", True):
+                        continue
+                    w_rect = getattr(w, "rect", None)
+                    if w_rect is None or any(w_rect.colliderect(r) for r in dirty_rects):
+                        w.draw(self.window.screen)
+                        w.draw_overlay(self.window.screen)
+                self.present_dirty(dirty_rects)
 
         log.info("App closed")
-        self.window.close()
 
     # --- hooks (override in subclass) ------------------------------------
 
@@ -212,14 +237,44 @@ class App:
         if not hasattr(widget, "surface") or widget.surface is None:
             return
 
-        # Keep track of the current center point so the widget doesn't shift position
         center_pos = widget.rect.center
-
-        # Rotate the surface (Pygame rotation is counter-clockwise)
         widget.surface = py.transform.rotate(widget.surface, angle)
-
-        # Update the rect with the new dimensions, keeping the center fixed
         widget.rect = widget.surface.get_rect(center=center_pos)
-
-        # Mark the widget as dirty so the renderer knows to redraw it
         widget._dirty = True
+
+    def collect_dirty_rects(
+        self,
+        widgets: Iterable[Any] | None = None,
+        extra_rects: Iterable[py.Rect] = (),
+        *,
+        clear_dirty: bool = True,
+    ) -> list[py.Rect]:
+        """Collects clipped, non-empty rects from widgets (and any extra rects)."""
+        target_widgets = self._widgets if widgets is None else widgets
+        screen_rect = self.window.screen.get_rect()
+        dirty: list[py.Rect] = []
+
+        for w in target_widgets:
+            rect = getattr(w, "rect", None)
+            if rect is None:
+                continue
+            is_dirty = bool(getattr(w, "_dirty", False))
+            if is_dirty or widgets is not None:
+                clipped = py.Rect(rect).clip(screen_rect)
+                if clipped.width > 0 and clipped.height > 0:
+                    dirty.append(clipped)
+            if clear_dirty and hasattr(w, "_dirty"):
+                w._dirty = False
+
+        for r in extra_rects:
+            if r is not None:
+                clipped = py.Rect(r).clip(screen_rect)
+                if clipped.width > 0 and clipped.height > 0:
+                    dirty.append(clipped)
+
+        return dirty
+
+    def present_dirty(self, dirty_rects: list[py.Rect]) -> None:
+        """Updates only the given dirty rects if non-empty."""
+        if dirty_rects:
+            py.display.update(dirty_rects)

@@ -226,6 +226,8 @@ class SVGImage(Renderable):
         if png_bytes is not None:
             return py.image.load(io.BytesIO(png_bytes)).convert_alpha()
 
-    def draw(self, screen = ctx.window) -> None:
+    def draw(self, screen=None) -> None:
+        if screen is None:
+            screen = ctx.window
         if self.surface is not None:
             screen.blit(self.surface, self.rect.topleft)

@@ -112,7 +112,9 @@ class SubApp(Renderable):
             if hasattr(w, "update"):
                 w.update(dt)
 
-    def draw(self, screen = ctx.window) -> None:
+    def draw(self, screen=None) -> None:
+        if screen is None:
+            screen = ctx.window
         """Draw all internal widgets onto the sub-app surface, then blit to main screen."""
         # Clear the sub-app surface (transparent background)
         self.surface.fill((0, 0, 0, 0))

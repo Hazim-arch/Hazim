@@ -5,7 +5,7 @@ import pygame as py
 
 from spg.core.renderable import Renderable
 from spg.widgettypes import W, resolve_pos, resolve_size, resolve_color, SizeSpec, PosSpec, ColorSpec
-
+from spg.context import ctx
 
 class BarGraph(Renderable):
     widget_type = W.BAR_GRAPH

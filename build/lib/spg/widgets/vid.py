@@ -5,6 +5,7 @@ from pyvidplayer2 import Video
 from spg.core.renderable import Renderable
 from spg.widgettypes import W, resolve_pos, resolve_size
 from spg.logger import dev
+from spg.context import ctx
 
 class VideoPlayer(Renderable):
     widget_type = W.VIDEO

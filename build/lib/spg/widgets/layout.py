@@ -4,6 +4,7 @@ import pygame as py
 
 from spg.core.renderable import Renderable
 from spg.widgettypes import PosSpec, W, resolve_pos
+from spg.context import ctx
 
 
 class _Box(Renderable):

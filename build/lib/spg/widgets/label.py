@@ -5,8 +5,9 @@ import numpy as np
 import pygame as py
 
 from typing import TYPE_CHECKING, Any, Self
-from spg.cfr import CFR, init_cfr, ti
+from spg.cfr import CFR, ti
 from spg.core.renderable import Renderable
+from spg.context import ctx
 from spg.widgettypes import (
     ColorSpec,
     PosSpec,

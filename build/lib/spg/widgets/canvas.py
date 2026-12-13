@@ -149,7 +149,8 @@ class Canvas(Renderable):
         # Step 2: Overlay active shape animations running inside canvas space
         self.shape_animator.render(self.surface)
         # Step 3: Draw the final composite canvas to the core display screen
-        screen.blit(self.surface, self.rect.topleft)
+        final_surf = self.apply_rounded_corners(self.surface)
+        screen.blit(final_surf, self.rect.topleft)
 
     def draw_overlay(self, screen: py.Surface) -> None:
         super().draw_overlay(screen)

@@ -7,6 +7,7 @@ import pygame as py
 from spg.logger import dev
 from spg.widgets.label import Label
 from spg.widgettypes import PosSpec, SizeSpec, W, resolve_size
+from spg.context import ctx
 
 
 class _BarEntry(TypedDict):

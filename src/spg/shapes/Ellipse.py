@@ -14,7 +14,9 @@ class Ellipse(Renderable):
         self.width = int(width)
         self.fill = bool(fill)
 
-    def draw(self, screen = ctx.window):
+    def draw(self, screen=None):
+        if screen is None:
+            screen = ctx.window
         if self.fill:
             py.draw.ellipse(screen, self.color, self.rect, 0)
         else:

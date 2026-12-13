@@ -12,6 +12,7 @@ from pygame import gfxdraw
 from spg.core.renderable import Renderable
 from spg.widgettypes import W, resolve_pos, resolve_color
 from spg.logger import dev
+from spg.context import ctx
 
 
 def _parse_svg_color(raw: str | None, theme_color: py.Color | None) -> py.Color | None:
@@ -213,4 +214,5 @@ class Image(Renderable):
     def draw(self, screen = ctx.window) -> None:
         if self.surface is None:
             return
-        screen.blit(self.surface, self.rect.topleft)
+        final_surf = self.apply_rounded_corners(self.surface)
+        screen.blit(final_surf, self.rect.topleft)

@@ -3,6 +3,7 @@ from typing import Optional
 import pygame as py
 from spg.core.animation import Animator
 from spg.logger import dev
+from spg.context import ctx
 
 
 def _make_rounded_mask(width: int, height: int, radius: int, scale: int = 2) -> py.Surface:
@@ -75,6 +76,19 @@ class Renderable:
 
         # Copy so we don't permanently wipe out the underlying surface if radius changes later
         clipped = self.surface.copy()
+        if clipped.get_alpha() is None and not (clipped.get_flags() & py.SRCALPHA):
+            clipped = clipped.convert_alpha()
+        clipped.blit(self._rounded_mask, (0, 0), special_flags=py.BLEND_RGBA_MIN)
+        return clipped
+
+    def apply_rounded_corners(self, surf: py.Surface) -> py.Surface:
+        """Apply the widget's rounded corners to any surface. Efficient: reuses cached mask."""
+        if self.border_radius <= 0:
+            return surf
+        w, h = surf.get_size()
+        if self._rounded_mask is None or self._rounded_mask.get_size() != (w, h):
+            self._rounded_mask = _make_rounded_mask(w, h, self.border_radius)
+        clipped = surf.copy()
         if clipped.get_alpha() is None and not (clipped.get_flags() & py.SRCALPHA):
             clipped = clipped.convert_alpha()
         clipped.blit(self._rounded_mask, (0, 0), special_flags=py.BLEND_RGBA_MIN)

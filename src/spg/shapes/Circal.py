@@ -25,7 +25,9 @@ class ShapeCircle(Renderable):
         # Keep center synced if rect is moved by an animation
         self.center = py.Vector2(self.rect.center)
 
-    def draw(self, screen = ctx.window) -> None:
+    def draw(self, screen=None) -> None:
+        if screen is None:
+            screen = ctx.window
         cx, cy = int(self.center.x), int(self.center.y)
         
         # 1. Draw solid fill if provided

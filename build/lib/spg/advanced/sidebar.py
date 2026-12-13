@@ -4,7 +4,7 @@ import pygame as py
 
 from spg.widgets.bar import Bar
 from spg.widgettypes import W, SizeSpec, resolve_size
-from spg.logger import dev
+from spg.context import ctx
 
 
 class Sidebar(Bar):

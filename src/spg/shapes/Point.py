@@ -46,7 +46,9 @@ class ShapePoint(Renderable):
         self._baked = surface
         self._dirty = False
 
-    def draw(self, screen = ctx.window) -> None:
+    def draw(self, screen=None) -> None:
+        if screen is None:
+            screen = ctx.window
         if self._dirty or self._baked is None:
             self.bake()
         screen.blit(self._baked, self.rect.topleft)

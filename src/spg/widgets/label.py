@@ -412,7 +412,9 @@ class Label(Renderable):
 
     # --- lifecycle -------------------------------------------------------
 
-    def draw(self, screen = ctx.window) -> None:
+    def draw(self, screen=None) -> None:
+        if screen is None:
+            screen = ctx.window
         if self._blur_intensity > 0.0:
             self._render_frosted_bg(screen)
         if self._dirty or self._baked is None:
