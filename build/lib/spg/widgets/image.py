@@ -211,7 +211,9 @@ class Image(Renderable):
             dev.debug("Image uid=%r clicked", self.uid)
             self.callback()
 
-    def draw(self, screen = ctx.window) -> None:
+    def draw(self, screen=None) -> None:
+        if screen is None:
+            screen = ctx.window
         if self.surface is None:
             return
         final_surf = self.apply_rounded_corners(self.surface)

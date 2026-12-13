@@ -88,7 +88,9 @@ class SearchBar(Renderable):
             for r in self.results:
                 r.update(dt)
 
-    def draw(self, screen = ctx.window) -> None:
+    def draw(self, screen=None) -> None:
+        if screen is None:
+            screen = ctx.window
         super().draw(screen)
         self.bg.draw(screen)
         self.input.draw(screen)

@@ -74,7 +74,9 @@ class BarGraph(Renderable):
 
     # --- lifecycle -------------------------------------------------------
 
-    def draw(self, screen = ctx.window) -> None:
+    def draw(self, screen=None) -> None:
+        if screen is None:
+            screen = ctx.window
         # Draw background with transparency support (RGBA)
         if len(self.bg_color) == 4 and self.bg_color[3] < 255:
             bg_surf = py.Surface((self.rect.width, self.rect.height), py.SRCALPHA)

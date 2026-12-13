@@ -102,7 +102,9 @@ class Sidebar(Bar):
         self._reposition()
         self.bake()
 
-    def draw(self, screen = ctx.window) -> None:
+    def draw(self, screen=None) -> None:
+        if screen is None:
+            screen = ctx.window
         super().draw(screen)
         py.draw.rect(screen, self.handle_color, self.handle_rect,
                      border_radius=self.handle_round)

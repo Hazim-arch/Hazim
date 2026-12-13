@@ -143,7 +143,9 @@ class Renderable:
         self.animator.update(dt)
         self._tick_tooltip(dt)
 
-    def draw(self, screen = ctx.window) -> None:
+    def draw(self, screen=None) -> None:
+        if screen is None:
+            screen = ctx.window
         if self.surface is not None and self.visible:
             target_surf = self._get_rounded_surface()
             if target_surf is not None:
@@ -206,6 +208,8 @@ class Tooltip(Renderable):
 
     def follow_owner(self):
         from spg import ctx as _ctx
+        if not _ctx.has_app:
+            return
         sw, sh = _ctx.size
         o = self.owner.rect
         x = o.centerx - self.rect.width // 2
@@ -225,7 +229,9 @@ class Tooltip(Renderable):
             return
         self.follow_owner()
 
-    def draw(self, screen = ctx.window):
+    def draw(self, screen=None):
+        if screen is None:
+            screen = ctx.window
         py.draw.rect(screen, self._bg, self.rect, border_radius=self._radius)
         py.draw.rect(screen, self._border, self.rect, 1, border_radius=self._radius)
         font = py.font.SysFont("Arial", self._font_size)

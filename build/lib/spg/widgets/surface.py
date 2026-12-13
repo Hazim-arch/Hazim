@@ -21,7 +21,9 @@ class Surface(Renderable):
         
         super().__init__(uid, rect, self.Surface)
 
-    def draw(self, screen = ctx.window):
+    def draw(self, screen=None):
+        if screen is None:
+            screen = ctx.window
         # 1. Update the internal surface content
         self.Surface.fill(self.color)
         

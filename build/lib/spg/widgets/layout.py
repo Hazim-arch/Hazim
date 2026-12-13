@@ -53,7 +53,9 @@ class _Box(Renderable):
         for c in self.children:
             c.update(dt)
 
-    def draw(self, screen = ctx.window) -> None:
+    def draw(self, screen=None) -> None:
+        if screen is None:
+            screen = ctx.window
         for c in self.children:
             c.draw(screen)
 

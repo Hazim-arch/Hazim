@@ -128,7 +128,9 @@ class Bar(Label):
         for e in self.items:
             e["widget"].update(dt)
 
-    def draw(self, screen = ctx.window) -> None:
+    def draw(self, screen=None) -> None:
+        if screen is None:
+            screen = ctx.window
         super().draw(screen)
         for e in self.items:
             e["widget"].draw(screen)

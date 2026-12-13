@@ -59,7 +59,9 @@ class VideoPlayer(Renderable):
         if self.video and self.visible:
             self.video.update()
 
-    def draw(self, screen = ctx.window) -> None:
+    def draw(self, screen=None) -> None:
+        if screen is None:
+            screen = ctx.window
         if self.visible and self.video:
             # pyvidplayer2 draws directly onto the target surface at the given coordinates
             self.video.draw(screen, self.rect.topleft)
