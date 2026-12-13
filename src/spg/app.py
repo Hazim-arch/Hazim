@@ -16,10 +16,10 @@ class App:
     def __init__(self, title: str = "SPG", debug: bool = False,
                  size=(800, 600)):
         """"Creates a Pygame Window (an SPG Window)"""
-        
+
         os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "hide"
         ctx.app = self
-        
+
         self.window = Window("window", title, size=size)
         py.scrap.init()
         self._widgets: list[Renderable] = []
@@ -83,7 +83,6 @@ class App:
 
     def add(self, widget: Renderable) -> None:
         """Draws and adds its uid to the Window"""
-
         if widget not in self._widgets:
             self._widgets.append(widget)
         self._register(widget)
@@ -91,18 +90,17 @@ class App:
 
     def remove(self, widget: Renderable) -> None:
         """Deletes its visuals and removes its uid from the Window"""
-
         if widget in self._widgets:
             self._widgets.remove(widget)
             dev.debug("App.remove uid=%r", widget.uid)
-            
+
             for w in self._walk(widget):
                 uid = getattr(w, "uid", None)
                 if uid is not None:
                     self._by_uid.pop(uid, None)
 
     def register(self, widget: Any) -> None:
-        """Register by uid without making it visible (supports InterWidgets and Renderables)."""
+        """Register by uid without making it visible."""
         self._register(widget)
         dev.debug("App.register uid=%r", getattr(widget, "uid", None))
 
@@ -193,19 +191,24 @@ class App:
                 self.window.fill()
                 self.draw()
                 for w in self._widgets:
-                    w.draw(self.window.screen)
+                    if not getattr(w, "visible", True):
+                        continue
+                    self._blit_widget(w, self.window.screen)
                     w.draw_overlay(self.window.screen)
                 self.window.flip()
+                # Refresh last-drawn bookkeeping so next frame doesn't
+                # think everything moved.
+                self.collect_dirty_rects(self._widgets, clear_dirty=True)
             elif dirty_rects:
                 for r in dirty_rects:
-                    self.window.screen.fill(self.window.bg, r)  # or your clear color
+                    self.window.screen.fill(self.window.bg, r)
                 self.draw()
                 for w in self._widgets:
                     if not getattr(w, "visible", True):
                         continue
                     w_rect = getattr(w, "rect", None)
                     if w_rect is None or any(w_rect.colliderect(r) for r in dirty_rects):
-                        w.draw(self.window.screen)
+                        self._blit_widget(w, self.window.screen)
                         w.draw_overlay(self.window.screen)
                 self.present_dirty(dirty_rects)
 
@@ -229,7 +232,7 @@ class App:
         """Non-blocking delay. Runs callback after 'seconds' without freezing the app."""
         self.delayed_tasks.append({
             "time_left": seconds,
-            "callback": callback
+            "callback": callback,
         })
 
     def rotate_widget(self, widget: Renderable, angle: float):
@@ -249,28 +252,56 @@ class App:
         *,
         clear_dirty: bool = True,
     ) -> list[py.Rect]:
-        """Collects clipped, non-empty rects from widgets (and any extra rects)."""
+        """Collects clipped, non-empty rects from widgets (and any extra rects).
+
+        Also picks up the previous on-screen rect when a widget moved, so
+        moving widgets don't leave ghosts, and unions in each active
+        animation's render_rect() so overlays drawn outside the widget
+        rect get presented too.
+        """
         target_widgets = self._widgets if widgets is None else widgets
         screen_rect = self.window.screen.get_rect()
         dirty: list[py.Rect] = []
+
+        def _emit(r):
+            if r is None:
+                return
+            clipped = py.Rect(r).clip(screen_rect)
+            if clipped.width > 0 and clipped.height > 0:
+                dirty.append(clipped)
 
         for w in target_widgets:
             rect = getattr(w, "rect", None)
             if rect is None:
                 continue
+
             is_dirty = bool(getattr(w, "_dirty", False))
-            if is_dirty or widgets is not None:
-                clipped = py.Rect(rect).clip(screen_rect)
-                if clipped.width > 0 and clipped.height > 0:
-                    dirty.append(clipped)
+            prev = getattr(w, "_last_drawn_rect", None)
+            moved = prev is not None and prev != rect
+
+            if is_dirty or moved:
+                _emit(rect)
+                if moved:
+                    _emit(prev)
+
+            # Extend the dirty area for any animation that draws outside
+            # the widget's own rect (shapes, spinning lines, LaTeX, etc.).
+            animator = getattr(w, "animator", None)
+            if animator is not None:
+                for a in getattr(animator, "_active", ()):
+                    rr = getattr(a, "render_rect", None)
+                    if rr is None:
+                        continue
+                    extra = rr()
+                    if extra is not None:
+                        _emit(extra)
+
             if clear_dirty and hasattr(w, "_dirty"):
                 w._dirty = False
+            w._last_drawn_rect = py.Rect(rect)
 
         for r in extra_rects:
-            if r is not None:
-                clipped = py.Rect(r).clip(screen_rect)
-                if clipped.width > 0 and clipped.height > 0:
-                    dirty.append(clipped)
+            _emit(r)
 
         return dirty
 
@@ -278,3 +309,19 @@ class App:
         """Updates only the given dirty rects if non-empty."""
         if dirty_rects:
             py.display.update(dirty_rects)
+
+    def _blit_widget(self, w, screen: py.Surface) -> None:
+        """Draw a widget, honoring w._alpha even if w.draw() overrides."""
+        alpha = getattr(w, "_alpha", 255)
+        surf = getattr(w, "surface", None)
+        if alpha >= 255 or surf is None:
+            w.draw(screen)
+            return
+        # Temporarily swap surface with a faded copy so w.draw() blits it.
+        faded = surf.copy()
+        faded.set_alpha(alpha)
+        w.surface = faded
+        try:
+            w.draw(screen)
+        finally:
+            w.surface = surf

@@ -37,6 +37,8 @@ class Renderable:
         self.visible = True
         self.enabled = True
         self._dirty = True
+        self._alpha: int = 255
+        self._last_drawn_rect: py.Rect | None = None
         self.border_radius = 0
         self._rounded_mask: py.Surface | None = None
         self.animator = Animator(self)
@@ -146,10 +148,16 @@ class Renderable:
     def draw(self, screen=None) -> None:
         if screen is None:
             screen = ctx.window
-        if self.surface is not None and self.visible:
-            target_surf = self._get_rounded_surface()
-            if target_surf is not None:
-                screen.blit(target_surf, self.rect.topleft)
+        if self.surface is None or not self.visible:
+            return
+        target_surf = self._get_rounded_surface()
+        if target_surf is None:
+            return
+        if self._alpha < 255:
+            # Never mutate the cached/underlying surface — work on a copy.
+            target_surf = target_surf.copy()
+            target_surf.set_alpha(self._alpha)
+        screen.blit(target_surf, self.rect.topleft)
 
     def draw_overlay(self, screen: py.Surface) -> None:
         self.animator.render(screen)

@@ -51,4 +51,10 @@ class ShapePoint(Renderable):
             screen = ctx.window
         if self._dirty or self._baked is None:
             self.bake()
-        screen.blit(self._baked, self.rect.topleft)
+            alpha = getattr(self, "_alpha", 255)
+            if alpha < 255:
+                faded = self._baked.copy()
+                faded.set_alpha(alpha)
+                screen.blit(faded, self.rect.topleft)
+            else:
+                screen.blit(self._baked, self.rect.topleft)

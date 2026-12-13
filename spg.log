@@ -1,0 +1,3 @@
+2026-12-13 20:58:23,000 [INFO] spg window.py:38  window 'anim test' opened  800x600
+2026-12-13 20:58:23,001 [INFO] spg app.py:34  App ready: 'anim test'  800x600
+2026-12-13 20:58:27,121 [INFO] spg app.py:215  App closed
